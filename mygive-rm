@@ -1,0 +1,24 @@
+#!/bin/dash
+# 
+# Removes an assignment.
+#
+# usage: mygive-rm <assignment>
+#     <assignment>: the name of the assignment
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 12/07/2025, v1.0
+
+
+script_dir=$(dirname "$0")                              # get current script path 
+. "$script_dir"/mygive-helper                           # run helper script (in the same directory)
+cmd=$(basename "$0")                                    # get current script basename
+assignment="$1"                                         # get assignment name
+
+mygive_exists                                           # 1. check if .mygive directory exists
+usage_info="usage: $cmd <assignment>"                   # 2. validate argument count
+validate_arg_count "$usage_info" $# 1                   
+validate_assignment_name                                # 3. validate assignment name
+assignment_exists                                       # 4. check if the assignment exists
+
+rm -rf "$script_dir/.mygive/$assignment"
+echo "assignment $assignment removed"

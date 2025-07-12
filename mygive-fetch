@@ -1,0 +1,118 @@
+#!/bin/dash
+# 
+# Outputs the contents of a submission the student has made. 
+#
+# usage: mygive-fetch <assignment> <zid> [n]
+#     <assignment>: the name of the assignment
+#     <zid>       : the zid of the student
+#     [n]         : optional, the number of the submission to print, It should be an integer. 
+#                   If it is omitted, the last submission should be printed.
+#     NOTE: Non-positive integers specify submissions relative to the last submission. 
+#           Zero specifies the last submission, -1 the second-last submission, 
+#           -2 the third-last submission, and so on.
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 07/07/2025, v1.1
+
+
+# patterns
+basename_pattern='.*/([^/]+)$'              # used by `sed` command in get_basename function
+assignment_pattern='^[a-z][a-zA-Z0-9_]*$'
+zid_pattern='^z[0-9]{7}$'
+int_pattern='^-?[0-9]+$'                    # integer pattern (for third argument: n)
+
+
+# Get the basename of a file 
+get_basename() {
+    local file_name base_name
+    file_name="$1"
+    base_name=$(echo "$file_name" | sed -E "s|$basename_pattern|\1|")
+    echo "$base_name"
+}
+
+# Get assignment (directory) names
+get_assignments(){
+    local assign_path assign_file
+    for assign_path in ".mygive"/*; do
+        [ ! -d "$assign_path" ] && continue         # skip regular files such as README
+        assign_file=$(get_basename "$assign_path")
+        echo "$assign_file"
+    done
+}
+
+# Get submission count
+get_submissions(){
+    local assignment_ zid_ path_ cnt_
+    assignment_="$1"
+    zid_="$2"
+    path_=".mygive/$assignment_/$zid_/"
+    cnt_=$(find "$path_" -maxdepth 1 -mindepth 1 2> /dev/null | wc -l)
+    echo "$cnt_"
+}
+
+
+cmd=$(get_basename "$0")        # get script basename
+
+# 1. Validate argument count: ensure two or three arguments, with the third (if present) being an integer.
+if [ "$#" -ne 2 ] && [ "$#" -ne 3 ] || \
+   [ "$#" -eq 3 ] && echo "$3" | grep -vqE "$int_pattern"
+then
+    echo "usage: $cmd <assignment> <zid> [n]" >&2
+    exit 1
+fi
+
+# command-line arguments
+assignment=$1
+zid=$2
+n=0                             # default 0, print the last submission
+[ "$#" -eq 3 ] && n="$3"
+
+# 2. Validate assignment name
+if echo "$assignment" | grep -Evq "$assignment_pattern"; then
+    echo "$cmd: invalid assignment: $assignment" >&2
+    exit 1
+fi
+
+# 3. Validate zid
+if echo "$zid" | grep -Evq "$zid_pattern"; then
+    echo "$cmd: invalid zid: $zid" >&2
+    exit 1
+fi
+
+# 4. Check if the assignment exists
+as_found=0
+for item in $(get_assignments); do
+    if [ "$assignment" = "$item" ]; then
+        as_found=1
+        break
+    fi
+done
+
+if [ "$as_found" -eq 0 ]; then
+    echo "$cmd: assignment $assignment not found" >&2
+    exit 1
+fi
+
+
+# Calculate the submission count
+submission_cnt=$(get_submissions "$assignment" "$zid")
+if [ "$submission_cnt" -eq 0 ]; then
+    echo "$cmd: no submissions found for $assignment" >&2
+    exit 1
+fi
+
+# Calculate the actual submission number
+submission_num=$((n + 0))       # Convert padded string to integer (e.g., 001 to 1)
+[ "$n" -le 0 ] && submission_num=$((submission_cnt + n))
+if [ "$submission_num" -gt  "$submission_cnt" ] || [ "$submission_num" -lt 1 ]; then
+    echo "$cmd: submission $n not found for $assignment" >&2
+    exit 1
+fi
+
+# Print submission content
+submission_path=".mygive/$assignment/$zid/$submission_num/*"
+
+for file in $submission_path; do
+    echo "$file" | grep -Eq '@TIMESTAMP' && continue         # skip file "@TIMESTAMP"
+    cat "$file"
+done

@@ -1,0 +1,341 @@
+#!/bin/dash
+# 
+# Runs the tests supplied to students for an assignment on a program.
+#
+# usage: mygive-test <assignment> <filename>
+#     <assignment>: the name of the assignment
+#     <filename>  : the name of the file containing the program to be tested (local shell script)
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 11/07/2025, v1.3
+
+
+# import the helper script
+script_dir=$(dirname "$0")
+. "$script_dir"/mygive-helper
+
+# regex patterns
+local_script_pattern='^[a-zA-Z0-9_./-]*$'               # regex matching pattern for the second argument <filename>
+
+
+# 1. Validate argument count
+cmd=$(basename "$0")                                    # get current script basename
+if [ "$#" -ne 2 ];then
+    echo "usage: $cmd <assignment> <filename>" >&2
+    exit 1
+fi
+
+# save command-line arguments
+assignment=$1
+local_script=$2                                         # second argument: <filename>
+
+# 2. Validate assignment name
+if echo "$assignment" | grep -Evq "$assignment_pattern"; then
+    echo "$cmd: invalid assignment: $assignment" >&2
+    exit 1
+fi
+
+# 3. Validate file name
+if echo "$local_script" | grep -Evq "$local_script_pattern"; then
+    echo "$cmd: invalid filename: $local_script" >&2
+    exit 1
+fi
+
+# 4. Check if file/local script exists
+if [ ! -e "$local_script" ]; then
+    echo "$cmd: $local_script not found" >&2
+    exit 1
+fi
+
+# 5. Check if file/local script is executable
+if [ ! -x "$local_script" ]; then
+    echo "$cmd: $local_script is not executable" >&2
+    exit 1
+fi
+
+# 6. Check if the assignment exists
+if [ ! -d ".mygive/$assignment" ]; then
+    echo "$cmd: assignment $assignment not found" >&2
+    exit 1
+fi
+
+# 7. Check test files
+tests_file=".mygive/$assignment/_TESTS"
+if tar -tf "$tests_file" | grep -Eq '/'; then 
+    :
+else
+    echo "No supplied tests"
+    exit 1
+fi
+
+
+# Clear all parameters for next test
+clear_params(){
+    arguments=
+    stdin=
+    options=
+    stdout=
+    stderr=
+    exit_status=
+    marks=
+}
+
+# Read parameters from each test
+read_parameter(){
+    local para_path_ para_                   # parameter path, parameter name
+
+    para_path_="$1"
+    para_=$(basename "$para_path_")
+    # echo " ✅ para_path: $para_path_"
+    read_verbatim "$para_path_"
+
+    case "$para_" in
+    "arguments")
+        arguments="$verbatim_output"
+        # echo "    [*] ℹ️ \$arguments: $arguments"
+        ;;
+    "stdin")
+        stdin="$verbatim_output"
+        # echo "    [*] ℹ️ \$stdin: $stdin"
+        ;;
+    "options")
+        options="$verbatim_output"
+        # echo "    [*] ℹ️ \$options: $options"  
+        ;;
+    "stdout")
+        stdout="$verbatim_output"
+        # echo "    [*] ℹ️ \$stdout: $stdout"
+        ;;
+    "stderr")
+        stderr="$verbatim_output"
+        # echo "    [*] ℹ️ \$stderr: $stderr"
+        ;;
+    "exit_status")
+        exit_status=$(echo "$verbatim_output")              # strip trailing '\n'
+        # echo "    [*] ℹ️ \$exit_status: $exit_status"
+        ;;
+    "marks")
+        marks="$verbatim_output"
+        marks_present=1
+        # echo "    [*] ℹ️ \$marks: $marks"
+        ;;
+    esac
+}
+
+# hand test "options"
+handle_option() {
+    local option_ expected_ actual_
+    option_="$1"
+    expected_="$2"
+    actual_="$3"
+    # echo "✅ option_: $option_"
+    # echo "✅ expected_: $expected_"
+    # echo "✅ actual_: $actual_"
+
+    echo -n "$expected_" > "$tmp_expected_file"
+    echo -n "$actual_" > "$tmp_actual_file"
+
+    if echo "$option_" | grep -Eq "d"; then     # differences regarding characters other than [0-9] and '\n' should be ignored.
+        # echo "✅ found d"
+        read_verbatim "$tmp_expected_file"
+        expected_="$verbatim_output"
+        read_verbatim "$tmp_actual_file"
+        actual_="$verbatim_output"
+        echo -n "$expected_" | tr -cd '0-9\n' > "$tmp_expected_file"
+        echo -n "$actual_" | tr -cd '0-9\n' > "$tmp_actual_file"
+
+    fi
+
+    if echo "$option_" | grep -Eq "w"; then     # differences in space (' ') and tab ('\t') characters should be ignored.
+        # echo "✅ found w"
+        read_verbatim "$tmp_expected_file"
+        expected_="$verbatim_output"
+        read_verbatim "$tmp_actual_file"
+        actual_="$verbatim_output"
+        echo -n "$expected_" | tr -d '\t ' > "$tmp_expected_file"
+        echo -n "$actual_" | tr -d '\t ' > "$tmp_actual_file"
+    fi
+
+    if echo "$option_" | grep -Eq "b"; then     # differences regarding empty lines should be ignored
+        # echo "✅ found b"
+        read_verbatim "$tmp_expected_file"
+        expected_="$verbatim_output"
+        read_verbatim "$tmp_actual_file"
+        actual_="$verbatim_output"
+        echo -n "$expected_" | grep -Ev "^$" > "$tmp_expected_file"
+        echo -n "$actual_" | grep -Ev "^$" > "$tmp_actual_file"
+    fi
+
+    if echo "$option_" | grep -Eq "c"; then     # differences in case (uppercase versus lowercase) should be ignored.
+        # echo "✅ found c"
+        read_verbatim "$tmp_expected_file"
+        expected_="$verbatim_output"
+        read_verbatim "$tmp_actual_file"
+        actual_="$verbatim_output"
+        echo -n "$expected_" | tr '[:upper:]' '[:lower:]' > "$tmp_expected_file"
+        echo -n "$actual_" | tr '[:upper:]' '[:lower]' > "$tmp_actual_file"
+    fi
+}
+
+# test stdout & stderr
+test_output(){   
+    local expected actual name
+    
+    expected="$1"
+    actual="$2"
+    name="$3"          # output name: stdout or stderr
+
+    correct_bytes=$(echo -n "$expected" | wc -c | tr -d ' ')            # bytes of correct output
+    error_bytes=$(echo -n "$actual" | wc -c  | tr -d ' ')               # bytes of incorrect output
+    
+    # handle options
+    tmp_expected_file=$(mktemp)
+    tmp_actual_file=$(mktemp)
+    handle_option "$options" "$expected" "$actual"
+    read_verbatim "$tmp_expected_file"
+    expected="$verbatim_output"
+    read_verbatim "$tmp_actual_file"
+    actual="$verbatim_output"
+    rm "$tmp_expected_file"
+    rm "$tmp_actual_file"
+    # echo " ℹ️ expected $name: $expected"
+    # echo " ℹ️ actual $name: $actual"
+
+    # Compare expected output with actual output   
+    if [ "$expected" = "$actual" ]; then
+        test_failed=$((test_failed - 1))                                # 0 means test passed
+        return
+    fi
+    # append newline to expected output
+    expected_newline="$expected
+"
+    # append newline to actual output
+    actual_newline="$actual
+"
+    if [ "$expected_newline" = "$actual" ]; then
+        echo "Extra newline at end of $name" >> "$fail_info_file"
+    elif [ "$expected" = "$actual_newline" ]; then
+        echo "Missing newline at end of $name" >> "$fail_info_file"
+    elif [ -z "$actual" ]; then
+        {
+            echo "--- No $name produced, these $correct_bytes bytes expected:"
+            echo "$expected"
+        } >> "$fail_info_file"
+    elif [ -z "$expected" ]; then
+        {
+            echo "--- No $name expected, these $error_bytes bytes produced:"
+            echo "$actual"
+        } > "$fail_info_file"
+    else
+        {
+            echo "--- Incorrect $name of $error_bytes bytes:"
+            echo "$actual"
+            echo "--- Correct $name is these $correct_bytes bytes:"
+            echo "$expected"
+        } >> "$fail_info_file"    
+    fi
+
+}
+
+# test exit status
+test_exit() {
+    local expected actual
+    expected="$1"
+    actual="$2"
+
+    if [ "$expected" -eq "$actual" ]; then
+        test_failed=$((test_failed - 1))
+        return 
+    fi
+
+    echo "Exit status of $actual incorrect should be $expected" >> "$fail_info_file"
+}
+
+# Run each test
+run_test() {
+    tmp_stdout_file=$(mktemp)           # temporarily save stdout info for a test
+    tmp_stderr_file=$(mktemp)           # temporarily save stderr info for a test
+    fail_info_file=$(mktemp)            # temporarily save failure info for a test
+
+    # get the executable pathname for the file (local script)
+    local_script_pathname="$local_script"
+    if echo "$local_script" | grep -Evq '/'; then       # if there is no '/' in $local_script
+        local_script_pathname=./"$local_script"
+    fi
+
+
+    # execute local script
+    echo "$stdin" | "$local_script_pathname" $arguments >> "$tmp_stdout_file" 2>>"$tmp_stderr_file"
+
+    actual_exit_status=$?                                               # get actual exit status 
+    echo "✅ actual_exit_status: $actual_exit_status"
+    [ -z "$exit_status" ] && exit_status=0                              # default 0
+    read_verbatim "$tmp_stdout_file"                                    # get actual stdout
+    actual_stdout="$verbatim_output"
+    read_verbatim "$tmp_stderr_file"                                    # get actual stderr
+    actual_stderr="$verbatim_output"
+
+    test_failed=3                                                       # 0 means test passed
+    test_output "$stdout" "$actual_stdout" "stdout"                     # test stdout
+    test_output "$stderr" "$actual_stderr" "stderr"                     # test stderr
+    test_exit "$exit_status" "$actual_exit_status"                      # test exit status
+
+    if [ "$test_failed" -eq 0 ]; then                                   # passed
+        echo "* Test $test_name passed."
+        test_pass_cnt=$((test_pass_cnt + 1))
+    else                                                                # failed
+        echo "* Test $test_name failed."
+        cat "$fail_info_file"
+    fi
+
+    # remove temparory files
+    rm "$tmp_stdout_file"
+    rm "$tmp_stderr_file"
+    rm "$fail_info_file"
+}
+
+
+# Extract and save test files
+tmp_dir=$(mktemp -d)                            # create a temporary folder to save extracted test files
+tar -xf "$tests_file" -C "$tmp_dir"
+
+test_cnt=0                                      # total number of tests
+mark_cnt=0                                      # total number of marks
+test_pass_cnt=0                                 # the number of tests passed
+# mark_pass_cnt=0                                 # the number of marks passed
+
+# Iterate each test (each directory is a test)
+for test_path in "$tmp_dir"/*; do
+    [ ! -d "$test_path" ] && continue
+    test_name=$(basename "$test_path")          # get each test name
+    marks_present=0                             # check if marks file is present
+    clear_params                                # clear all parameters to get ready for each test
+    
+    # Iterate each parameter
+    for parameter_path in "$test_path"/*; do        
+        read_parameter "$parameter_path"        # read each parameter, if any
+    done
+
+    # echo " ✅ test_name: $test_name. "
+    # echo -n "arg $arguments, "
+    # echo -n "stdin $stdin, "
+    # echo -n "options $options, "
+    # echo -n "stdout $stdout, "
+    # echo -n "stderr $stderr, "
+    # echo -n "exit $exit_status, "
+    # echo -n "marks $marks\n"
+
+    if [ "$marks_present" -eq 0 ]; then         # if marks file is absent, then run script test
+        test_cnt=$((test_cnt + 1))
+        run_test
+    else
+        # run_mark
+        mark_cnt=$((mark_cnt + 1))
+    fi
+done
+
+test_fail_cnt=$((test_cnt - test_pass_cnt))     # figure out the number of failed tests
+echo "** $test_pass_cnt tests passed, $test_fail_cnt tests failed"
+
+rm -rf "$tmp_dir"                               # delete the temporary folder
+

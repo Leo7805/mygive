@@ -1,0 +1,67 @@
+#!/bin/dash
+# 
+# Lists all submissions a student has made. 
+#
+# usage: mygive-status <zid>
+#     <zid> : the zid of the student
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 07/07/2025, v1.2
+
+
+# Extract the command name from command line.
+cmd="$(echo "$0" | sed -E 's/(.*\/)?([a-zA-Z-]+)$/\2/')"
+
+# 1. Validate argument count
+if [ ! "$#" -eq 1 ] 2> /dev/null; then
+    echo "usage: $cmd <zid>" >&2
+    exit 1
+fi
+
+# 2. Validate zid
+zid=$1
+zid_pattern='^z[0-9]{7}$'
+if echo "$zid" | grep -Evq "$zid_pattern"; then  
+    echo "$cmd: invalid zid: $zid" >&2
+    exit 1
+fi
+
+have_submission=0                               # if the student(zid) has sumbmission or not
+
+# a. Traverse all assignments in .mygive directory
+for assign_path in ".mygive"/*; do
+    [ ! -d "$assign_path" ] && continue         # skip regular files such as README
+    assign_file=$(echo "$assign_path" | sed -E 's|.*/([a-z][a-zA-Z0-9_]*)$|\1|')    # file name (no path)
+
+    # b. Traverse all "zid"s in each assignment directory
+    for zid_path in "$assign_path"/*; do
+        echo "$zid_path" | grep -Evq '/z[0-9]{7}$' && continue    # Skip directories that do not end with a zid (e.g. _TESTS)
+        submit_zid=$(echo "$zid_path" | sed -E 's|.*/(z[0-9]{7})$|\1|')
+
+        [ "$submit_zid" != "$zid" ] && continue         # if not the right zid, skip
+
+        have_submission=1
+        total_submission=$(find "$zid_path"/ -maxdepth 1 -mindepth 1 | wc -l)   # total submissions
+        echo "* $total_submission submissions for $assign_file"
+
+        # c. Traverse all submissions for each zid (student)
+        for submission in "$zid_path"/*; do
+            submission_no=$(echo "$submission" | sed -E 's|.*/([0-9]+)$|\1|')
+            
+            # d. Get submitted file name
+            for file in "$submission"/*; do
+                filename_pattern="[a-zA-Z0-9_.-]+"
+                echo "$file" | grep -Eq "$filename_pattern$" || continue     # skip e.g., @TIMESTAMP
+                base_name=$(echo "$file" | sed -E "s|.*/($filename_pattern)$|\1|")
+            done
+
+            bytes=$(wc -c < "$file" | tr -d ' ')           # file bytes
+            time_stamp=$(cat "$submission"/@TIMESTAMP)
+            echo "submission $submission_no: $base_name $bytes bytes @ $time_stamp"
+        done        
+    done
+done
+
+if [ "$have_submission" -eq 0 ]; then
+    echo "no submissions for $zid"
+fi

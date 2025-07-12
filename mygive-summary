@@ -1,0 +1,36 @@
+#!/bin/dash
+# 
+# Lists all assignments, with a count of how many students have made submissions. 
+#
+# usage: mygive-summary (no arguments)
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 13/07/2025, v1.2
+
+
+# Extract the command name from command line.
+cmd="$(echo "$0" | sed -E 's/(.*\/)?([a-zA-Z-]+)$/\2/')"
+
+# Validate argument count
+if [ ! "$#" -eq 0 ] 2> /dev/null; then
+    echo "usage: $cmd" >&2
+    exit 1
+fi
+
+# Traverse all assignments in .mygive directory
+for assign_path in .mygive/*; do
+    [ ! -d "$assign_path" ] && continue         # skip files such as README
+    assign_file=$(echo "$assign_path" | sed -E 's|.*/([a-z][a-zA-Z0-9_]*)$|\1|')    # basename
+
+    count=0
+    # traverse all "zid"s
+    for zid_path in "$assign_path"/*; do
+        (echo "$zid_path" | grep -Eq "z[0-9]{7}$") && count=$((count + 1))          # ignore files such as "_TESTS"
+    done
+
+    echo "assignment $assign_file: submissions from $count students"
+done
+
+if [ -z "$(find .mygive/ -maxdepth 1 -mindepth 1 -type d)" ]; then
+    echo 'no assignments'
+fi

@@ -1,0 +1,19 @@
+
+a	b	c
+d  e  f
+
+g
+
+g1
+
+
+2
+
+
+rm -rf .mygive
+./mygive-add lab2 multiply.tests
+FAKETIME="1999-12-05 20:41:48" ./mygive-status z1234567
+FAKETIME="1999-12-05 20:42:50" ./mygive-submit lab2 z1234567 multiply_wrong.sh
+FAKETIME="1999-12-05 20:44:00" ./mygive-mark lab2
+FAKETIME="1999-12-05 20:44:35" ./mygive-submit lab2 z1234567 multiply_right.py
+FAKETIME="1999-12-05 20:46:07" ./mygive-mark lab2

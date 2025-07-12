@@ -1,0 +1,97 @@
+#!/bin/dash
+# 
+# Creates a new MyGive assignment.
+#
+# usage: mygive-add <assignment> <tests-file>
+#     <assignment>: the name of the assignment
+#     <tests-file>: the pathname of a file containing tests for the assignment
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au, 06/07/2025
+# @update: 11/07/2025, v1.3
+
+
+# patterns
+basename_pattern='.*/([^/]+)$'                      # used by `sed` command in get_basename function
+assignment_pattern='^[a-z][a-zA-Z0-9_]*$'
+tests_file_pattern='^[a-zA-Z0-9_./-]+$'             # the command-line argument <tests-file> name format
+test_directory_pattern="^[a-z][a-zA-Z0-9_]*$"       # the tests file directory name format
+# dirname_pattern='^(.*)/[^/]*$'                      # used by `sed` in getting dirname (characters before the last '/' - last '/' excluded)
+# Get the basename of a file 
+get_basename() {
+    local filename_ basename_
+    filename_="$1"
+    basename_=$(echo "$filename_" | sed -E "s|$basename_pattern|\1|")
+    echo "$basename_"
+}
+
+# Create .mygive directory
+mkdir_mygive() {
+    if [ ! -d .mygive ]; then                       # if .mygive doesn't exist, create it
+        rm -rf .mygive >/dev/null
+        mkdir .mygive
+        echo "directory .mygive created"
+    fi
+}
+
+
+cmd=$(get_basename "$0")                            # get script basename
+
+# 1. Validate argument count
+if [ ! "$#" -eq 2 ] 2> /dev/null; then
+    echo "usage: $cmd <assignment> <tests>" >&2     # note: not a "<tests-file>"
+    exit 1
+fi
+
+# save command-line arguments
+assignment=$1
+tests_file=$2
+
+# 2. Validate assignment name
+if echo "$assignment" | grep -Evq "$assignment_pattern"; then
+    echo "$cmd: invalid assignment: $assignment" >&2
+    exit 1
+fi
+
+# 3. Validate tests-file name
+if echo "$tests_file" | grep -Evq "$tests_file_pattern"; then 
+    echo "$cmd: invalid tests: $tests_file" >&2
+    exit 1
+fi
+
+# 4. Check if the assignment already exists
+if [ -e .mygive/"$assignment" ]; then                
+    echo "$cmd: assignment $assignment already exists" >&2
+    exit 1
+fi
+
+# 5. Validate <tests-file>
+if [ ! -e "$tests_file" ]; then                        # check if the file exists
+    echo "$cmd: $tests_file: No such file or directory" >&2
+    mkdir_mygive
+    exit 1
+elif [ -d "$tests_file" ]; then                        # check if it's a directory
+    echo "$cmd: $tests_file: Is a directory" >&2
+    exit 1
+elif ! tar -tf "$tests_file" > /dev/null 2>&1; then    # check if it's a valid tar file
+    echo "$cmd: $tests_file: not a valid tar file" >&2
+    exit 1
+fi
+
+# 6. Validate test directory name (test_name)
+dirs_in_tar=$(tar -tf "$tests_file" | grep -E '/')     # get directories in test tar file
+if [ -n "$dirs" ]; then
+    dirname_pattern='^(.*)/[^/]*$'
+    dir_name=$(echo "$dirs_in_tar" | sed -E "s|$dirname_pattern|\1|")  # get directory name
+    if echo "$dir_name" | grep -Evq "$test_directory_pattern"; then
+        echo "$cmd: $tests_file: invalid test_name" >&2
+        exit 1
+    fi
+fi
+
+# Create the .mygive directory if needed
+mkdir_mygive
+
+# Copy the tests file to .mygive/<assignment>/
+mkdir .mygive/"$assignment"
+echo "assignment $assignment created"
+cp "$tests_file" "./.mygive/$assignment/_TESTS"

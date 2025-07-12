@@ -1,0 +1,96 @@
+#!/bin/dash
+# 
+# Makes a submission for the assignment by a student.
+#
+# usage: mygive-submit <assignment> <zid> <filename>
+#     <assignment>: the name of the assignment
+#     <zid>       : the zid of the student
+#     <filename>  : the pathname of the file containing the submissioin
+# 
+# @author: Jin Liu, z5596858@ad.unsw.edu.au
+# @update: 08/07/2025, v1.2
+
+
+# Extract the command name from command line.
+cmd="$(echo "$0" | sed -E 's/(.*\/)?([a-zA-Z-]+)$/\2/')"
+
+# 1. Check if .mygive directory exists
+if [ ! -d ".mygive" ]; then
+    echo "$cmd: mygive directory .mygive not found" >&2
+    exit 1
+fi
+
+# 2. Validate argument count
+if [ ! "$#" -eq 3 ] 2> /dev/null; then
+    echo "usage: $cmd <assignment> <zid> <filename>" >&2
+    exit 1
+fi
+
+# 3. Validate the assignment name
+assign_name=$1
+assign_pattern='^[a-z][a-zA-Z0-9_]*$'
+if echo "$assign_name" | grep -Evq "$assign_pattern"; then 
+    echo "$cmd: invalid assignment: $assign_name" >&2
+    exit 1
+fi
+
+# 4. Validate zid
+zid=$2
+zid_pattern='^z[0-9]{7}$'
+if echo "$zid" | grep -Evq "$zid_pattern"; then  
+    echo "$cmd: invalid zid: $zid" >&2
+    exit 1
+fi
+
+# 5. Validate the file (pathname of the file containing the submission) name
+file_name=$3
+file_pattern='^[a-zA-Z0-9_./-]+$'
+if echo "$file_name" | grep -Evq "$file_pattern"; then 
+    echo "$cmd: invalid filename: $file_name" >&2
+    exit 1
+fi
+
+# 6. Check if the assignment exists
+if [ ! -d .mygive/"$assign_name" ]; then                
+    echo "$cmd: assignment $assign_name not found" >&2
+    exit 1
+fi
+
+# 7. check if filename exists
+if [ ! -e "$file_name" ]; then                      # check if the file exists
+    echo "$cmd: $file_name: No such file or directory" >&2
+    exit 1
+elif [ -d "$file_name" ]; then                      # check if it's a directory
+    echo "$cmd: $file_name: Is a directory" >&2
+    exit 1
+fi
+
+
+# Submit the assignment 
+# File path sample: .mygive/as99/z2345678/1/file1
+stu_dir=".mygive/$assign_name/$zid"                 # assignment directory of student
+
+# Create assignment directory for current student (zid)
+if [ ! -d "$stu_dir" ]; then
+    mkdir "$stu_dir"
+fi
+
+# Create a directory for current submission
+sub_num=0                                           # submission number
+while true; do
+    sub_num=$((sub_num + 1))
+    if [ ! -d "$stu_dir/$sub_num" ]; then
+        mkdir "$stu_dir/$sub_num"
+        break
+    fi
+done
+
+# Copy and create assignment files
+# chmod 700 "$file_name"                              # change file permissions
+cp "$file_name" "$stu_dir/$sub_num/"                # copy assignment file
+base_filename=$(basename "$file_name")
+chmod 700 "$stu_dir/$sub_num/$base_filename"        # change file permissions
+time_stamp=$(date +"%a %b %_d %T %Y")
+echo "$time_stamp" > "$stu_dir/$sub_num/@TIMESTAMP" # create the timestamp file
+bytes=$(wc -c < "$file_name" | tr -d ' ')           # file bytes
+echo "Submission accepted - submission $sub_num: $file_name $bytes bytes @ $time_stamp"
