@@ -27,7 +27,6 @@ fi
 for assign_path in "${script_dir}"/.mygive/*; do
     [ ! -d "$assign_path" ] && continue         # skip files such as README
     assign_file=$(basename "$assign_path")
-    # assign_file=$(echo "$assign_path" | sed -E 's|.*/([a-z][a-zA-Z0-9_]*)$|\1|')    # basename
 
     # Traverse all "zid"s
     count=0
