@@ -26,7 +26,7 @@ for zid_path in "$script_dir/.mygive/$assignment"/*; do
     echo "$zid_path" | grep -Evq "z[0-9]{7}$" && continue 
 
     get_zid "$zid_path"     # retrieve zid from path, e.g., zid_path: ".mygive/assign1/z1234567"
-    zid="$return_zid"
+    zid_="$return_zid"
     # echo " ✅ zid = $zid"
 
     # get last submission pathname, e.g., ".mygive/assign1/z1234567/5"
@@ -35,7 +35,7 @@ for zid_path in "$script_dir/.mygive/$assignment"/*; do
     get_submission_info "$last_submission"                      # for stdout output
     submission_file="$return_submission_file"                   # get submission file name
     submission_info="$return_submission_info"                   # get submission info (name, size, timestamp)
-    mark_info_headline="*** Student $zid - $submission_info"    # first line of stdout output mark info
+    mark_info_headline="*** Student $zid_ - $submission_info"    # first line of stdout output mark info
     echo "$mark_info_headline"
 
     # echo "ℹ️ zid: $zid"
