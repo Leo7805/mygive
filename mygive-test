@@ -35,17 +35,17 @@ if [ ! -x "$local_script" ]; then
     exit 1
 fi
 
-# 7. check if the assignment exists
-assignment_exists                                       
+assignment_exists                                       # 7. check if the assignment exists                                    
+validate_tests                                          # 8. check tests files
 
 # 8. Check test files
-tests_file="${script_dir}/.mygive/$assignment/_TESTS"
-if tar -tf "$tests_file" | grep -Eq '/'; then 
-    :
-else
-    echo "No supplied tests"
-    exit 1
-fi
+# tests_file="${script_dir}/.mygive/$assignment/_TESTS"
+# if tar -tf "$tests_file" | grep -Eq '/'; then 
+#     :
+# else
+#     echo "No supplied tests"
+#     exit 1
+# fi
 
 
 # Clear all parameters for next test
@@ -278,6 +278,7 @@ run_test() {
 
 # run_tests "$submission_file" "test"    
 
+tests_file="${script_dir}/.mygive/$assignment/_TESTS"
 
 # Extract and save test files
 tmp_dir=$(mktemp -d)                            # create a temporary folder to save extracted test files

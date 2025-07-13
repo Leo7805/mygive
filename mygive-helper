@@ -161,7 +161,7 @@ validate_tests_format() {
 # check if it contains at least a "directory", i.e., a valid test
 validate_tests() {
     local tests_file_
-    tests_file_="$script_dir/.mygive/$assignment/_TESTS"
+    tests_file_="${script_dir}/.mygive/$assignment/_TESTS"
     
     # _TESTS should contain at least one directory (i.e., a test) which has a '/' in it.
     if tar -tf "$tests_file_" | grep -Eq '/'; then 
