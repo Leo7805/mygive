@@ -5,32 +5,35 @@
 # usage: mygive-summary (no arguments)
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 13/07/2025, v1.2
+# @update: 13/07/2025, v1.3
 
 
-# Extract the command name from command line.
-cmd="$(echo "$0" | sed -E 's/(.*\/)?([a-zA-Z-]+)$/\2/')"
+script_dir=$(dirname "$0")                              # get current script path 
+. "${script_dir}/mygive-helper"                         # run helper script (in the same directory)
+cmd=$(basename "$0")                                    # get current script basename
 
-# Validate argument count
-if [ ! "$#" -eq 0 ] 2> /dev/null; then
-    echo "usage: $cmd" >&2
+mygive_exists                                           # 1. check if .mygive directory exists
+usage_info="usage: $cmd"                                # 2. validate argument count
+validate_arg_count "$usage_info" $# 0  
+
+# No assignment exists
+assignments=$(find "${script_dir}"/.mygive/ -maxdepth 1 -mindepth 1 -type d ! -name '.*')
+if [ -z "$assignments" ]; then
+    echo 'no assignments'
     exit 1
 fi
 
 # Traverse all assignments in .mygive directory
-for assign_path in .mygive/*; do
+for assign_path in "${script_dir}"/.mygive/*; do
     [ ! -d "$assign_path" ] && continue         # skip files such as README
-    assign_file=$(echo "$assign_path" | sed -E 's|.*/([a-z][a-zA-Z0-9_]*)$|\1|')    # basename
+    assign_file=$(basename "$assign_path")
+    # assign_file=$(echo "$assign_path" | sed -E 's|.*/([a-z][a-zA-Z0-9_]*)$|\1|')    # basename
 
+    # Traverse all "zid"s
     count=0
-    # traverse all "zid"s
     for zid_path in "$assign_path"/*; do
-        (echo "$zid_path" | grep -Eq "z[0-9]{7}$") && count=$((count + 1))          # ignore files such as "_TESTS"
+        echo "$zid_path" | grep -Eq "z[0-9]{7}$" && count=$((count + 1))          # ignore files such as "_TESTS"
     done
 
     echo "assignment $assign_file: submissions from $count students"
 done
-
-if [ -z "$(find .mygive/ -maxdepth 1 -mindepth 1 -type d)" ]; then
-    echo 'no assignments'
-fi
