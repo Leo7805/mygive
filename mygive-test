@@ -12,7 +12,7 @@
 
 # import the helper script
 script_dir=$(dirname "$0")
-. "$script_dir"/mygive-helper
+. "${script_dir}/mygive-helper"
 
 # regex patterns
 local_script_pattern='^[a-zA-Z0-9_./-]*$'               # regex matching pattern for the second argument <filename>

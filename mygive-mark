@@ -10,7 +10,7 @@
 
 
 script_dir=$(dirname "$0")                              # get current script path 
-. "$script_dir"/mygive-helper                           # run helper script (in the same directory)
+. "${script_dir}/mygive-helper"                         # run helper script (in the same directory)
 cmd=$(basename "$0")                                    # get current script basename
 assignment="$1"                                         # get assignment name
 

@@ -6,10 +6,10 @@
 # +++++++++++++++++++++++++++++++
 # @ import helper script as follows:
 # script_dir=$(dirname "$0")
-# . "$script_dir"/mygive-helper
+# . "${script_dir}/mygive-helper"
 #
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 12/07/2025, v1.2
+# @update: 13/07/2025, v1.4
 
 
 # Common regex patterns
@@ -50,7 +50,17 @@ validate_assignment_name() {
     fi
 }
 
+# Confirm the assignment doesn't exist in .mygive/
+# if it exists, report an error
+assigment_absent() {
+    if [ -e "${script_dir}/.mygive/$assignment" ]; then                
+        echo "$cmd: assignment $assignment already exists" >&2
+        exit 1
+    fi
+}
+
 # Check if the assignment exists in .mygive/
+# if not found, report an error
 assignment_exists() {
     if [ ! -d "$script_dir/.mygive/$assignment" ]; then
         echo "$cmd: assignment $assignment not found" >&2
@@ -58,7 +68,64 @@ assignment_exists() {
     fi
 }
 
-# Validate test files in .mygive/
+# Create .mygive directory
+mkdir_mygive() {
+    if [ ! -d "${script_dir}/.mygive" ]; then       # if .mygive directory doesn't exist, create it
+        rm -rf "${script_dir}/.mygive" >/dev/null
+        mkdir "${script_dir}/.mygive"
+        echo "directory .mygive created"
+    fi
+}
+
+# Validate tests-file name (the tar file name)
+tests_file_pattern='^[a-zA-Z0-9_./-]+$'             # the "tests-file" name pattern 
+validate_tests_name() {
+    local tests_file_
+    tests_file_="$1"
+
+    if echo "$tests_file_" | grep -Evq "$tests_file_pattern"; then 
+        echo "$cmd: invalid tests: $tests_file_" >&2
+        exit 1
+    fi    
+}
+
+# Validate test directory name in tests-file tarball (test name)
+test_name_pattern="^[a-z][a-zA-Z0-9_]*$"       # the tests file directory name format
+validate_test_directory_name() {
+    local tests_file_ dirs_in_tar_ dir_name_
+    tests_file_="${script_dir}/$1"
+
+    dirs_in_tar_=$(tar -tf "$tests_file_" | grep -E '/')     # get directories in test tar file
+    if [ -n "$dirs_in_tar_" ]; then                          # tar file witout directory in it is ignored
+        # the string before last '/' (excluding) is considered as the directory name (i.e. test name)
+        dir_name_=$(echo "$dirs_in_tar_" | sed -E "s|^(.*)/[^/]*$|\1|")  
+        if echo "$dir_name_" | grep -Evq "$test_name_pattern"; then
+            echo "$cmd: $tests_file_: invalid test_name" >&2
+            exit 1
+        fi
+    fi    
+}
+
+# Check if tests file to upload exists, and it is a valid tar file
+validate_tests_format() {
+    local tests_file_
+    tests_file_="$1"
+
+    if [ ! -e "$tests_file_" ]; then                        # check if the file exists
+        echo "$cmd: $tests_file_: No such file or directory" >&2
+        # mkdir_mygive
+        exit 1
+    elif [ -d "$tests_file_" ]; then                        # check if it's a directory
+        echo "$cmd: $tests_file_: Is a directory" >&2
+        exit 1
+    elif ! tar -tf "$tests_file_" > /dev/null 2>&1; then    # check if it's a valid tar file
+        echo "$cmd: $tests_file_: not a valid tar file" >&2
+        exit 1
+    fi
+}
+
+# Validate contents in uploaded tests tarball: .mygive/<assignment>/_TESTS 
+# check if it contains at least a "directory", i.e., a valid test
 validate_tests() {
     local tests_file_
     tests_file_="$script_dir/.mygive/$assignment/_TESTS"
