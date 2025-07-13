@@ -12,9 +12,6 @@
 # @update: 14/07/2025, v1.6
 
 
-# Common regex patterns
-# int_pattern='^-?[0-9]+$'                    # integer pattern (for third argument: n)
-
 # Check if .mygive directory exists
 mygive_exists() {
     if [ ! -d "$script_dir/.mygive" ]; then
@@ -69,7 +66,7 @@ assigment_absent() {
 # Check if the assignment exists in .mygive/
 # if not found, report an error
 assignment_exists() {
-    if [ ! -d "$script_dir/.mygive/$assignment" ]; then
+    if [ ! -d "${script_dir}/.mygive/$assignment" ]; then
         echo "$cmd: assignment $assignment not found" >&2
         exit 1
     fi
@@ -98,23 +95,31 @@ mkdir_mygive() {
     fi
 }
 
+# a common regular file name check
+regular_file_pattern='^[a-zA-Z0-9_./-]+$'           # same for: "tests-file", "sumission file" and "local script file" names
+validate_regular_file() {
+    local file_ type_
+    file_="$1"
+    type_="$2"
+
+    if echo "$file_" | grep -Evq "$regular_file_pattern"; then 
+        echo "$cmd: invalid ${type_}: $file_" >&2
+        exit 1
+    fi  
+}
+
 # Validate tests-file name (the tar file name)
-tests_file_pattern='^[a-zA-Z0-9_./-]+$'             # the "tests-file" name pattern 
 validate_tests_name() {
     local tests_file_
     tests_file_="$1"
-
-    if echo "$tests_file_" | grep -Evq "$tests_file_pattern"; then 
-        echo "$cmd: invalid tests: $tests_file_" >&2
-        exit 1
-    fi    
+    validate_regular_file "$tests_file_" "tests"
 }
 
 # Validate the student submission file name (full pathname)
 validate_submission_name() {
     local submission_name_
     submission_name_="$1"
-    validate_tests_name "$submission_name_"         # the same as validate_tests_name functiton, just for the ease of use
+    validate_regular_file "$submission_name_" "filename"        
 }
 
 # Validate test directory name in tests-file tarball (test name)
@@ -253,31 +258,24 @@ read_parameter() {
     case "$parameter_" in
     "arguments")
         arguments="$return_verbatim_output"
-        # echo "    [*] ℹ️ \$arguments: $arguments"
         ;;
     "stdin")
         stdin="$return_verbatim_output"
-        # echo "    [*] ℹ️ \$stdin: $stdin"
         ;;
     "options")
         options="$return_verbatim_output"
-        # echo "    [*] ℹ️ \$options: $options"  
         ;;
     "stdout")
         stdout="$return_verbatim_output"
-        # echo "    [*] ℹ️ \$stdout: $stdout"
         ;;
     "stderr")
         stderr="$return_verbatim_output"
-        # echo "    [*] ℹ️ \$stderr: $stderr"
         ;;
     "exit_status")
         exit_status=$(cat "$parameter_path_")
-        # echo "    [*] ℹ️ \$exit_status: $exit_status"
         ;;
     "marks")
         marks=$(cat "$parameter_path_")
-        # echo "    [*] ℹ️ \$marks: $marks"
         ;;
     esac
 }
@@ -286,7 +284,6 @@ read_parameter() {
 get_parameters() {
     local test_path_ parameter_path_            # test path name, parameter path name
     test_path_="$1"
-
     clear_params                                # clear all parameters
 
     # Iterate through each parameter
@@ -302,26 +299,20 @@ handle_option() {
     option_="$1"
     expected_="$2"
     actual_="$3"
-    # echo "✅ option_: $option_"
-    # echo "✅ expected_: $expected_"
-    # echo "✅ actual_: $actual_"
 
     echo -n "$expected_" > "$tmp_expected_file"
     echo -n "$actual_" > "$tmp_actual_file"
 
     if echo "$option_" | grep -Eq "d"; then     # differences regarding characters other than [0-9] and '\n' should be ignored.
-        # echo "✅ found d"
         read_verbatim "$tmp_expected_file"
         expected_="$return_verbatim_output"
         read_verbatim "$tmp_actual_file"
         actual_="$return_verbatim_output"
         echo -n "$expected_" | tr -cd '0-9\n' > "$tmp_expected_file"
         echo -n "$actual_" | tr -cd '0-9\n' > "$tmp_actual_file"
-
     fi
 
     if echo "$option_" | grep -Eq "w"; then     # differences in space (' ') and tab ('\t') characters should be ignored.
-        # echo "✅ found w"
         read_verbatim "$tmp_expected_file"
         expected_="$return_verbatim_output"
         read_verbatim "$tmp_actual_file"
@@ -331,7 +322,6 @@ handle_option() {
     fi
 
     if echo "$option_" | grep -Eq "b"; then     # differences regarding empty lines should be ignored
-        # echo "✅ found b"
         read_verbatim "$tmp_expected_file"
         expected_="$return_verbatim_output"
         read_verbatim "$tmp_actual_file"
@@ -341,7 +331,6 @@ handle_option() {
     fi
 
     if echo "$option_" | grep -Eq "c"; then     # differences in case (uppercase versus lowercase) should be ignored.
-        # echo "✅ found c"
         read_verbatim "$tmp_expected_file"
         expected_="$return_verbatim_output"
         read_verbatim "$tmp_actual_file"
@@ -351,7 +340,7 @@ handle_option() {
     fi
 }
 
-# test stdout & stderr
+# Test stdout & stderr
 test_output(){   
     local expected_ actual_ type_
     expected_="$1"
@@ -372,22 +361,20 @@ test_output(){
     actual_="$return_verbatim_output"
     rm "$tmp_expected_file"
     rm "$tmp_actual_file"
-    # echo " ℹ️ expected $type_: $expected_"
-    # echo " ℹ️ actual $type_: $actual_"
-
-    # echo "👀 item_test_failed: $item_test_failed"
 
     # Compare expected output with actual output   
     if [ "$expected_" = "$actual_" ]; then
         item_test_failed=$((item_test_failed - 1))            # 0 means test passed
         return
     fi
-    # echo "👀 item_test_failed: $item_test_failed"
+
     local expected_newline_ actual_newline_
+    # append newline to expected output
     expected_newline_="$expected_
-"                # append newline to expected output
+"                
+    # append newline to actual output
     actual_newline_="$actual_
-"                    # append newline to actual output
+"                    
 
     if [ "$expected_newline_" = "$actual_" ]; then
         echo "Extra newline at end of $type_" >> "$fail_info_file"
@@ -413,7 +400,7 @@ test_output(){
     fi
 }
 
-# test exit status
+# Test exit status
 test_exit() {
     local expected_ actual_
     expected_="$1"
@@ -440,7 +427,6 @@ run_each_test() {
     [ -n "$marks" ] && mark_total=$((mark_total + marks))   # add mark of each test to total mark
 
     # execute student assignment script
-    # echo "$stdin" | "$assignment_file_" $arguments >> "$tmp_stdout_file_" 2>>"$tmp_stderr_file_"
     echo "$stdin" | "$assignment_file_" $arguments > "$tmp_stdout_file_" 2> "$tmp_stderr_file_"
 
     local actual_exit_status_=$?                        # get actual exit status 
@@ -454,8 +440,6 @@ run_each_test() {
     test_output "$stdout" "$actual_stdout_" "stdout"    # test stdout
     test_output "$stderr" "$actual_stderr_" "stderr"    # test stderr
     test_exit "$exit_status" "$actual_exit_status_"     # test exit status
-    # echo " ❤️ stdout = $stdout"
-    # echo " ❤️ actual_stdout_ = $actual_stdout_"
 
     if [ "$item_test_failed" -eq 0 ]; then              # test passed
         test_pass_cnt=$((test_pass_cnt + 1))
@@ -475,14 +459,12 @@ run_each_test() {
     rm "$fail_info_file" 
 }
 
-
 # Run assignment "test" tests or "mark" tests for each zid (student) 
 run_tests () {
     local assignment_file_ tests_file_ test_type_  
     assignment_file_="$1"                                   # student submitted assignment file
     tests_file_="$script_dir/.mygive/$assignment/_TESTS"    # tests file tarball
     test_type_="$2"                                         # test type: "test" or "mark"
-
 
     # Extract and save test files
     local tmp_tests_dir_
@@ -520,5 +502,4 @@ run_tests () {
     echo -n "** $test_pass_cnt tests passed, $test_fail_cnt_ tests failed"
     [ "$test_type_" = "mark" ] && echo -n " - mark: $mark_got/$mark_total"
     echo
-
 }

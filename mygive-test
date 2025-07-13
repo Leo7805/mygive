@@ -7,60 +7,39 @@
 #     <filename>  : the name of the file containing the program to be tested (local shell script)
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 13/07/2025, v1.4
+# @update: 14/07/2025, v1.5
 
 
 # import the helper script
-script_dir=$(dirname "$0")
-. "${script_dir}/mygive-helper"
-
-# regex patterns
-local_script_pattern='^[a-zA-Z0-9_./-]*$'               # regex matching pattern for the second argument <filename>
-
-
-# 1. Validate argument count
+script_dir=$(dirname "$0")                              # get current script path 
+. "${script_dir}/mygive-helper"                         # run helper script (in the same directory)
 cmd=$(basename "$0")                                    # get current script basename
-if [ "$#" -ne 2 ];then
-    echo "usage: $cmd <assignment> <filename>" >&2
-    exit 1
-fi
+assignment="$1"                                         # get assignment name
+local_script="$2"                                       # get local script to be tested, i.e., second argument: <filename>
 
-# save command-line arguments
-assignment=$1
-local_script=$2                                         # second argument: <filename>
+mygive_exists                                           # 1. check if .mygive directory exists
+usage_info="usage: $cmd <assignment> <filename>"        # 2. validate argument count
+validate_arg_count "$usage_info" $# 2 
+validate_assignment_name                                # 3. validate assignment name
+validate_regular_file "$local_script" "filename"        # 4. Validate file name
 
-# 2. Validate assignment name
-if echo "$assignment" | grep -Evq "$assignment_pattern"; then
-    echo "$cmd: invalid assignment: $assignment" >&2
-    exit 1
-fi
-
-# 3. Validate file name
-if echo "$local_script" | grep -Evq "$local_script_pattern"; then
-    echo "$cmd: invalid filename: $local_script" >&2
-    exit 1
-fi
-
-# 4. Check if file/local script exists
+# 5. Check if file/local script exists
 if [ ! -e "$local_script" ]; then
     echo "$cmd: $local_script not found" >&2
     exit 1
 fi
 
-# 5. Check if file/local script is executable
+# 6. Check if file/local script is executable
 if [ ! -x "$local_script" ]; then
     echo "$cmd: $local_script is not executable" >&2
     exit 1
 fi
 
-# 6. Check if the assignment exists
-if [ ! -d ".mygive/$assignment" ]; then
-    echo "$cmd: assignment $assignment not found" >&2
-    exit 1
-fi
+# 7. check if the assignment exists
+assignment_exists                                       
 
-# 7. Check test files
-tests_file=".mygive/$assignment/_TESTS"
+# 8. Check test files
+tests_file="${script_dir}/.mygive/$assignment/_TESTS"
 if tar -tf "$tests_file" | grep -Eq '/'; then 
     :
 else
@@ -295,6 +274,9 @@ run_test() {
     rm "$tmp_stderr_file"
     rm "$fail_info_file"
 }
+
+
+# run_tests "$submission_file" "test"    
 
 
 # Extract and save test files

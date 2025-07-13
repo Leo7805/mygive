@@ -6,7 +6,7 @@
 #     <assignment>: the name of the assignment
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 12/07/2025, v1.1
+# @update: 13/07/2025, v1.2
 
 
 script_dir=$(dirname "$0")                              # get current script path 
@@ -27,7 +27,6 @@ for zid_path in "$script_dir/.mygive/$assignment"/*; do
 
     get_zid "$zid_path"     # retrieve zid from path, e.g., zid_path: ".mygive/assign1/z1234567"
     zid_="$return_zid"
-    # echo " ✅ zid = $zid"
 
     # get last submission pathname, e.g., ".mygive/assign1/z1234567/5"
     last_submission=$(find "$zid_path" -maxdepth 1 -mindepth 1 | sort -n | tail -1) 
@@ -35,20 +34,9 @@ for zid_path in "$script_dir/.mygive/$assignment"/*; do
     get_submission_info "$last_submission"                      # for stdout output
     submission_file="$return_submission_file"                   # get submission file name
     submission_info="$return_submission_info"                   # get submission info (name, size, timestamp)
-    mark_info_headline="*** Student $zid_ - $submission_info"    # first line of stdout output mark info
+    mark_info_headline="*** Student $zid_ - $submission_info"   # first line of stdout output mark info
     echo "$mark_info_headline"
-
-    # echo "ℹ️ zid: $zid"
-    # echo "ℹ️ last_submission: $last_submission"
-    # echo "ℹ️ submission_file: $submission_file"
-    # echo "ℹ️ mark_info: $mark_info"
-
 
     # Start marking test for this submission of current zid (student)
     run_tests "$submission_file" "mark"    
 done
-
-
-
-
-# echo "\n😇 hi, I also have a limit."
