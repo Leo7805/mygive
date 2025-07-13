@@ -6,7 +6,7 @@
 #     <assignment>: the name of the assignment
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 13/07/2025, v1.2
+# @update: 14/07/2025, v1.3
 
 
 script_dir=$(dirname "$0")                              # get current script path 

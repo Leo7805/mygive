@@ -9,7 +9,7 @@
 # . "${script_dir}/mygive-helper"
 #
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 14/07/2025, v1.6
+# @update: 14/07/2025, v1.7
 
 
 # Check if .mygive directory exists
@@ -488,7 +488,6 @@ run_tests () {
         fi
 
         test_name=$(basename "$test_path_")                 # get each test name
-        # printf "✅ test_name: $test_name\n"
         get_parameters "$test_path_"                        # get all test parameters
         run_each_test "$assignment_file_"                   # run each test against the assignment
     done
