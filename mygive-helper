@@ -9,7 +9,7 @@
 # . "${script_dir}/mygive-helper"
 #
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 13/07/2025, v1.5
+# @update: 14/07/2025, v1.6
 
 
 # Common regex patterns
@@ -25,15 +25,23 @@ mygive_exists() {
 
 # Validate script file argument count
 validate_arg_count() {
-    local usage_info_ actual_cnt_ cnt1_ cnt2_   # usage info, actual arg counts, expected count1 or expected count2 (optional)
+    # usage info, actual arg counts, expected count1, expected count2 (optional, larger one), int value (optional) 
+    local usage_info_ actual_cnt_ cnt1_ cnt2_ value_ int_pattern_ 
     usage_info_="$1"
     actual_cnt_="$2"
     cnt1_="$3"
     cnt2_="$4"
-
+    value_="$5"
+    int_pattern_='^[+-]?[0-9]+$'                    # int value pattern 
+    
     # if cnt2_ is empty, we have only one argument count, otherwise we may have two
+    # condition 1/line1: 1 expeced count, but actual count is not equal to expected count
+    # condition 2/line2: 2 expected count, but actual count is not equal to any expected 
+    # condition 3/line3: 2 expected count, actual count is equal to the expected count 2 (larger count),
+    #   but the number format is incorrect
     if { [ -z "$cnt2_" ] && [ "$actual_cnt_" -ne "$cnt1_" ]; } || \
-       { [ -n "$cnt2_" ] && [ "$actual_cnt_" -ne "$cnt1_" ] && [ "$actual_cnt_" -ne "$cnt2_" ]; }
+       { [ -n "$cnt2_" ] && [ "$actual_cnt_" -ne "$cnt1_" ] && [ "$actual_cnt_" -ne "$cnt2_" ]; } || \
+       { [ -n "$cnt2_" ] && [ "$actual_cnt_" -eq "$cnt2_" ] &&  echo "$value_" | grep -vqE "$int_pattern_"; }
     then
         echo "$usage_info_" >&2
         exit 1

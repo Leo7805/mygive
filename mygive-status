@@ -6,7 +6,7 @@
 #     <zid> : the zid of the student
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 14/07/2025, v1.3
+# @update: 14/07/2025, v1.4
 
 
 script_dir=$(dirname "$0")                  # get current script path 
@@ -19,7 +19,7 @@ usage_info="usage: $cmd <zid>"              # 2. validate argument count
 validate_arg_count "$usage_info" $# 1    
 validate_zid                                # 3. Validate zid
 
-have_submission=0                           # if the student(zid) has sumbmission or not (0: not)
+submission_cnt=0                            # total amount of submissions for a zid
 
 # A. Traverse all assignments in .mygive directory
 for assign_path in "${script_dir}/.mygive"/*; do
@@ -31,10 +31,8 @@ for assign_path in "${script_dir}/.mygive"/*; do
         echo "$zid_path" | grep -Evq '/z[0-9]{7}$' && continue  # skip directories that do not end with a zid (e.g. _TESTS)
         submit_zid=$(echo "$zid_path" | sed -E 's|.*/(z[0-9]{7})$|\1|')
         [ "$submit_zid" != "$zid" ] && continue                 # not the right zid, skip
-
-        have_submission=1
-        total_submission=$(find "$zid_path"/ -maxdepth 1 -mindepth 1 | wc -l)   # total submissions
-        echo "* $total_submission submissions for $assign_file"
+        submission_cnt=$(find "$zid_path"/ -maxdepth 1 -mindepth 1 | wc -l)   # total submissions
+        echo "* $submission_cnt submissions for $assign_file"
 
         # C. Traverse all submissions for each zid
         for submission in "$zid_path"/*; do
@@ -54,6 +52,6 @@ for assign_path in "${script_dir}/.mygive"/*; do
     done
 done
 
-if [ "$have_submission" -eq 0 ]; then
+if [ "$submission_cnt" -eq 0 ]; then
     echo "no submissions for $zid"
 fi

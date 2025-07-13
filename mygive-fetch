@@ -12,90 +12,28 @@
 #           -2 the third-last submission, and so on.
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au
-# @update: 07/07/2025, v1.1
+# @update: 14/07/2025, v1.2
 
 
-# patterns
-basename_pattern='.*/([^/]+)$'              # used by `sed` command in get_basename function
-assignment_pattern='^[a-z][a-zA-Z0-9_]*$'
-zid_pattern='^z[0-9]{7}$'
-int_pattern='^-?[0-9]+$'                    # integer pattern (for third argument: n)
+script_dir=$(dirname "$0")                              # get current script path 
+. "${script_dir}/mygive-helper"                         # run helper script (in the same directory)
+cmd=$(basename "$0")                                    # get current script basename
+assignment="$1"                                         # get assignment name
+zid="$2"                                                # get zid
+[ "$#" -eq 3 ] && n="$3" || n=0                         # submission no: default 0, print the last submission
 
-
-# Get the basename of a file 
-get_basename() {
-    local file_name base_name
-    file_name="$1"
-    base_name=$(echo "$file_name" | sed -E "s|$basename_pattern|\1|")
-    echo "$base_name"
-}
-
-# Get assignment (directory) names
-get_assignments(){
-    local assign_path assign_file
-    for assign_path in ".mygive"/*; do
-        [ ! -d "$assign_path" ] && continue         # skip regular files such as README
-        assign_file=$(get_basename "$assign_path")
-        echo "$assign_file"
-    done
-}
-
-# Get submission count
-get_submissions(){
-    local assignment_ zid_ path_ cnt_
-    assignment_="$1"
-    zid_="$2"
-    path_=".mygive/$assignment_/$zid_/"
-    cnt_=$(find "$path_" -maxdepth 1 -mindepth 1 2> /dev/null | wc -l)
-    echo "$cnt_"
-}
-
-
-cmd=$(get_basename "$0")        # get script basename
-
-# 1. Validate argument count: ensure two or three arguments, with the third (if present) being an integer.
-if [ "$#" -ne 2 ] && [ "$#" -ne 3 ] || \
-   [ "$#" -eq 3 ] && echo "$3" | grep -vqE "$int_pattern"
-then
-    echo "usage: $cmd <assignment> <zid> [n]" >&2
-    exit 1
-fi
-
-# command-line arguments
-assignment=$1
-zid=$2
-n=0                             # default 0, print the last submission
-[ "$#" -eq 3 ] && n="$3"
-
-# 2. Validate assignment name
-if echo "$assignment" | grep -Evq "$assignment_pattern"; then
-    echo "$cmd: invalid assignment: $assignment" >&2
-    exit 1
-fi
-
-# 3. Validate zid
-if echo "$zid" | grep -Evq "$zid_pattern"; then
-    echo "$cmd: invalid zid: $zid" >&2
-    exit 1
-fi
-
-# 4. Check if the assignment exists
-as_found=0
-for item in $(get_assignments); do
-    if [ "$assignment" = "$item" ]; then
-        as_found=1
-        break
-    fi
-done
-
-if [ "$as_found" -eq 0 ]; then
-    echo "$cmd: assignment $assignment not found" >&2
-    exit 1
-fi
+mygive_exists                                           # 1. check if .mygive directory exists
+usage_info="usage: $cmd <assignment> <zid> [n]"         # 2. validate argument count & last int value
+validate_arg_count "$usage_info" $# 2 3 "$3" 
+validate_assignment_name                                # 3. validate assignment name
+validate_zid                                            # 4. Validate zid
+assignment_exists                                       # 5. check if the assignment exists
 
 
 # Calculate the submission count
-submission_cnt=$(get_submissions "$assignment" "$zid")
+zid_path="${script_dir}/.mygive/$assignment/$zid/"  
+submission_cnt=$(find "$zid_path" -maxdepth 1 -mindepth 1 | wc -l)  
+
 if [ "$submission_cnt" -eq 0 ]; then
     echo "$cmd: no submissions found for $assignment" >&2
     exit 1
@@ -110,9 +48,8 @@ if [ "$submission_num" -gt  "$submission_cnt" ] || [ "$submission_num" -lt 1 ]; 
 fi
 
 # Print submission content
-submission_path=".mygive/$assignment/$zid/$submission_num/*"
-
-for file in $submission_path; do
+submission_path="${script_dir}/.mygive/$assignment/$zid/$submission_num"
+for file in "$submission_path"/*; do
     echo "$file" | grep -Eq '@TIMESTAMP' && continue         # skip file "@TIMESTAMP"
     cat "$file"
 done
