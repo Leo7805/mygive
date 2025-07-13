@@ -7,7 +7,7 @@
 #     <tests-file>: the pathname of a file containing tests for the assignment
 # 
 # @author: Jin Liu, z5596858@ad.unsw.edu.au, 06/07/2025
-# @update: 13/07/2025, v1.5
+# @update: 13/07/2025, v1.6
 
 
 script_dir=$(dirname "$0")                              # get current script path 
@@ -21,12 +21,12 @@ usage_info="usage: $cmd <assignment> <tests>"           # 1. validate argument c
 validate_arg_count "$usage_info" $# 2   
 validate_assignment_name                                # 2. validate assignment name
 
-mkdir_mygive                                            # create .mygive directory
+mkdir_mygive                                            # create .mygive/ directory
 
 validate_tests_name "$tests_file"                       # 3. validate tests-file name
 assigment_absent                                        # 4. confirm the assignment doesn't exist
 validate_tests_format "$tests_file"                     # 5. check if tests file exists, and it is a valid tar file
-validate_test_directory_name "$tests_file"              # 6. validate directory name in tests tar file (test name)
+validate_test_directory_name "$tests_file"              # 6. validate directory name (test name) in tests tar file 
 
 
 # Add tests file to .mygive/<assignment>/

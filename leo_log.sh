@@ -105,6 +105,7 @@ scp z5596858@login.cse.unsw.edu.au:~/COMP9044/as1/sample_tests/hello.tests .
 
 tar --no-xattrs --no-mac-metadata -cf ../multiply.new4.tests *
 tar --no-xattrs --no-mac-metadata -cf ../multiply.noOutFile.tests *
+tar --no-xattrs --no-mac-metadata -cf assignment.tests blank
 tar -xf multiply.new4.tests -C multiply.new4_dir
 
 echo " ✅ zid = $zid"
