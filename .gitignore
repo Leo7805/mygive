@@ -1,0 +1,20 @@
+# MyGive runtime data
+/.mygive/
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*~
+*.swp
+*.swo
+
+# Operating-system files
+.DS_Store
+.AppleDouble
+._*
+Thumbs.db
+
+# Editor-specific transient files (keep project settings)
+.vscode/*.log
+.idea/workspace.xml
