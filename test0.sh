@@ -85,8 +85,8 @@ test_add_existed_assignment() {
     stderr_file_=$(mktemp)
 
     rm -rf "${script_dir}/.mygive"
-    "${script_dir}/$test_cmd" "$assignment_" "assignment.tests" > /dev/null 2>&1
-    "${script_dir}/$test_cmd" "$assignment_" "assignment.tests" > "$stdout_file_" 2> "$stderr_file_"
+    "${script_dir}/$test_cmd" "$assignment_" "samples/assignment.tests" > /dev/null 2>&1
+    "${script_dir}/$test_cmd" "$assignment_" "samples/assignment.tests" > "$stdout_file_" 2> "$stderr_file_"
     expected_stderr_="$test_cmd: assignment $assignment_ already exists"
 
     local stderr_

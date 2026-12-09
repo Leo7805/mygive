@@ -4,7 +4,7 @@
 # script_dir=$(dirname "$0")
 # . "$script_dir"/mygive-helper
 
-# read_verbatim "leo.txt"
+# read_verbatim "samples/leo.txt"
 # echo -n "$verbatim_output"
 
 
@@ -135,10 +135,10 @@ handle_option() {
     # expected=
     while IFS= read -r line; do
         expected="${expected}${line}\n"
-    done < 1.txt
+    done < samples/1.txt
     while IFS= read -r line; do
         actual="${actual}${line}\n"
-    done < 2.txt
+    done < samples/2.txt
     options=
     expected=
     actual=

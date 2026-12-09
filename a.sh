@@ -1,5 +1,5 @@
 rm -rf .mygive
-./mygive-add hello hello.tests
+./mygive-add hello samples/hello.tests
 ./mygive-test hello hello.sh
 ./mygive-test hello hello_wrong0.sh
 FAKETIME="1994-09-16 11:51:06" ./mygive-submit hello z5000000 hello.sh

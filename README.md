@@ -104,7 +104,12 @@ The project demonstrates:
 ```text
 mygive-add, mygive-test, mygive-submit, ...  Main command-line utilities
 mygive-helper                                Shared validation and test logic
-sample_tests_dir/                            Local sample test archives/fixtures
+samples/                                      Test archives and local fixture data
+  sample_tests_dir/                           Additional test archives/fixtures
+  hello/, hello.tests                         Example tests and archive
+  assignment.tests                            Fixture test archive
+  1.txt, 2.txt, leo.txt                       Input samples used by local scripts
+  ten_test_scripts/                           Empty local test-script placeholders
 test0.sh, test1.sh                            Small local test helper and check
 .mygive/                                      Runtime assignment/submission data
 backup/, mygive-helper2, mygive-helper3       Retained alternate/backup files
